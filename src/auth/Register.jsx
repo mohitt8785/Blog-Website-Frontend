@@ -13,6 +13,7 @@ const Register = () => {
   }
 
   const [userDetails, setUserDetails] = useState(userData);
+  const [loading, setLoading] = useState(false);
 
   let navigator = useNavigate()
 
@@ -25,17 +26,21 @@ const Register = () => {
   async function handleFormSubmit(event) {
     event.preventDefault();
 
+    console.log(userDetails) // preserved as requested
+    setLoading(true)
 
-    console.log(userDetails)
-    // let response = await fetch(`${backend_Url}/api/v1/user/register`, {
-    //   method: "POST",
-    //   body: JSON.stringify({userDetails})
-    //   content-type: "application/json"
-    // })
-
-    axios.post(`${backend_Url}/api/v1/user/register`, userDetails)
-      .then((response) => console.log(response))
-      .catch((error) => console.log(error))
+    try {
+      const response = await axios.post(`${backend_Url}/api/v1/user/register`, userDetails)
+      console.log(response.data)
+      // navigate to login on successful registration
+      navigator("/login")
+    } catch (error) {
+      console.log(error?.response?.data || error)
+      // minimal user feedback
+      alert(error?.response?.data?.message || "Registration failed")
+    } finally {
+      setLoading(false)
+    }
   }
 
   function resetForm() {
@@ -105,9 +110,10 @@ const Register = () => {
             <div className="flex gap-3 mt-2">
               <button
                 type="submit"
-                className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md w-full"
+                disabled={loading}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md w-full disabled:opacity-60"
               >
-                Register
+                {loading ? "Registering..." : "Register"}
               </button>
               <button
                 type="reset"
@@ -120,7 +126,7 @@ const Register = () => {
           </form>
           <div className="mt-6 text-center">
             <button
-              onClick={handleLogin}
+              onClick={() => navigator("/login")}
               className="text-amber-700 hover:underline font-medium"
             >
               Login Here

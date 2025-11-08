@@ -1,4 +1,4 @@
-import { createContext, useState } from "react"
+import { createContext, useState, useEffect, useMemo } from "react"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 
 // Layout Components
@@ -19,11 +19,19 @@ import Login from "./auth/Login"
 export const UserTokenContext = createContext()
 
 function App() {
-  const [userToken, setUserToken] = useState("")
+  const [userToken, setUserToken] = useState(() => localStorage.getItem("userToken") || "")
   console.log(userToken)
 
+  useEffect(() => {
+    if (userToken) localStorage.setItem("userToken", userToken)
+    else localStorage.removeItem("userToken")
+  }, [userToken])
+
+  // memoize context value to prevent extra re-renders
+  const contextValue = useMemo(() => ({ userToken, setUserToken }), [userToken])
+
   return (
-    <UserTokenContext.Provider value={{ userToken, setUserToken }}>
+    <UserTokenContext.Provider value={contextValue}>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Layout />}>

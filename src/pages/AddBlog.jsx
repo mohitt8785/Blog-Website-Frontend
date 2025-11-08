@@ -9,51 +9,76 @@ const AddBlog = () => {
     const [description, setDescription] = useState("")
     const [content, setContent] = useState("")
     const [image, setImage] = useState()
-     const [alert, setAlert] = useState("")
+    const [alert, setAlert] = useState("")
+    const [loading, setLoading] = useState(false)
 
     const editor = useRef(null);
+    const fileInputRef = useRef(null);
+    const navigate = useNavigate()
+
     const config = useMemo(() => ({
         readonly: false,
     }),
         []
     );
 
-    function handleBlogSubmit() {
+    async function handleBlogSubmit() {
+        if (!title.trim() || !content.trim()) {
+            setAlert("Title and content are required.")
+            setTimeout(() => setAlert(""), 2000)
+            return
+        }
 
-        let blogData = new FormData()
+        setLoading(true)
 
-        blogData.append("title", title);
-        blogData.append("description", description);
-        blogData.append("content", content);
-        blogData.append("image", image);
-        console.log(blogData)
+        try {
+            let blogData = new FormData()
+            blogData.append("title", title);
+            blogData.append("description", description);
+            blogData.append("content", content);
+            if (image) blogData.append("image", image);
 
-        axios.post(`${backend_Url}/api/v1/blogs/addblog`, blogData, { withCredentials: true })
-            .then(response => {
-                setAlert("Blog added successfully!")
-                setTitle("")
-                setDescription("")
-                setContent("")
-                setImage(null)
-                setTimeout(() => setAlert(""), 2000)
-            })
-            .catch(error => {
-                console.log(error)
-                 setAlert("Failed to add blog.")
-                setTimeout(() => setAlert(""), 2000)
-            })
+            // debug FormData contents (console.log(FormData) isn't helpful)
+            for (let pair of blogData.entries()) {
+                console.log(pair[0], pair[1]);
+            }
+
+            const response = await axios.post(
+                `${backend_Url}/api/v1/blogs/addblog`,
+                blogData,
+                { withCredentials: true }
+            )
+
+            console.log(response.data)
+            setAlert("Blog added successfully!")
+            setTitle("")
+            setDescription("")
+            setContent("")
+            setImage(null)
+            if (fileInputRef.current) fileInputRef.current.value = ""
+            setTimeout(() => setAlert(""), 2000)
+
+            // optionally navigate to blogs or the created blog
+            // navigate("/blogs")
+        } catch (error) {
+            console.log(error?.response?.data || error)
+            setAlert("Failed to add blog.")
+            setTimeout(() => setAlert(""), 2000)
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
         <>
-        {alert && (
+            {alert && (
                 <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-amber-600 text-white px-6 py-3 rounded-lg shadow-lg z-50 transition">
                     {alert}
                 </div>
             )}
             <div className="max-w-3xl mx-auto my-12 bg-amber-900 rounded-xl shadow-lg p-8 flex flex-col gap-6">
                 <h2 className="text-3xl font-bold text-white mb-4 text-center">Add New Blog</h2>
-                
+
                 <label className="text-lg text-amber-100 font-semibold">Title</label>
                 <input
                     type="text"
@@ -74,6 +99,7 @@ const AddBlog = () => {
 
                 <label className="text-lg text-amber-100 font-semibold">Image</label>
                 <input
+                    ref={fileInputRef}
                     type="file"
                     accept=".jpg, .png, .webp, .jpeg, .avif"
                     className="bg-white text-black rounded-md px-4 py-2"
@@ -81,6 +107,8 @@ const AddBlog = () => {
                         const file = e.target.files[0];
                         if (file) {
                             setImage(file)
+                        } else {
+                            setImage(null)
                         }
                     }}
                 />
@@ -93,16 +121,17 @@ const AddBlog = () => {
                         config={config}
                         tabIndex={1}
                         onBlur={newContent => setContent(newContent)}
-                        onChange={newContent => { }}
+                        onChange={newContent => setContent(newContent)}
                         className="text-black"
                     />
                 </div>
 
                 <button
                     onClick={handleBlogSubmit}
-                    className="mt-4 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md"
+                    disabled={loading}
+                    className="mt-4 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md disabled:opacity-60"
                 >
-                    Add Blog
+                    {loading ? "Adding..." : "Add Blog"}
                 </button>
             </div>
         </>

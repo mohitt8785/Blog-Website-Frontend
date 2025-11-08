@@ -12,18 +12,18 @@ function Blog({ data, onDelete }) {
         <img
           src={`${backend_Url}${data.image}`}
           alt="blog image"
-          className="w-full h-44 object-cover rounded-t-xl"
+          className="w-full h-60 object-cover rounded-t-xl"
         />
-        <div className="p-5 flex flex-col flex-1">
+        <div className="p-4 flex flex-col flex-1">
           <h2 className="text-xl font-bold text-amber-900 mb-2 line-clamp-2">{data.title}</h2>
           <p className="text-amber-700 text-base mb-4 line-clamp-3">{data.description}</p>
         </div>
       </Link>
      {userToken && (
-  <div className="px-5 pb-5 flex justify-end">
+  <div className="px-4 pb-4 flex justify-end">
     <button
       onClick={() => onDelete(data._id)}
-      className="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 shadow"
+      className="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-2 rounded-lg transition duration-200 shadow"
     >
       Delete Blog
     </button>

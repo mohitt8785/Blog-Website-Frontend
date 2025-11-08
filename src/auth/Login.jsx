@@ -1,49 +1,58 @@
 import axios from 'axios'
-import React, { useState } from 'react'
+import React, { useState, useContext } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { backend_Url } from '../utils/constants'
-import { useContext } from 'react'
 import { UserTokenContext } from '../App'
 
 
 const Login = () => {
-
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const { userToken, setUserToken } = useContext(UserTokenContext);
+  const [loading, setLoading] = useState(false)
+  const { userToken, setUserToken } = useContext(UserTokenContext)
 
   let navigate = useNavigate()
 
 
   function handleRegister() {
-    navigate("/register")
+    navigate("/")
   }
 
+  async function handleFormSubmit(event) {
+    event.preventDefault()
+    setLoading(true)
 
-  function handleFormSubmit(event) {
-    event.preventDefault();
+    // preserve console logs
+    console.log(email, password)
 
-    // console.log(email, password)
+    const loginDetails = { email, password }
 
-    let loginDetails = {
-      email: email,
-      password: password
+    try {
+      const response = await axios.post(
+        `${backend_Url}/api/v1/user/login`,
+        loginDetails,
+        { withCredentials: true }
+      )
+
+      console.log("login response:", response)
+      console.log("response.data:", response.data)
+      console.log("accessToken:", response.data?.accessToken)
+
+      if (response.data?.accessToken) {
+        setUserToken(response.data.accessToken)
+        // keep storage key consistent with App.jsx
+        localStorage.setItem("userToken", response.data.accessToken)
+        navigate("/")
+      } else {
+        console.log(response.data?.message)
+        alert(response.data?.message || "Login failed")
+      }
+    } catch (error) {
+      console.log(error?.response?.data || error)
+      alert(error?.response?.data?.message || "Login error")
+    } finally {
+      setLoading(false)
     }
-
-    axios.post(`${backend_Url}/api/v1/user/login`, loginDetails, { withCredentials: true })
-      .then((response) => {
-        if (response.data.accessToken) {
-          console.log(response)
-          setUserToken(response.data.accessToken)
-
-          localStorage.setItem("accessToken", response.data.accessToken)
-          navigate("/")
-        }
-        else {
-          console.log(response.data.message)
-        }
-      })
-      .catch((error) => console.log(error))
   }
 
   function resetForm() {
@@ -80,13 +89,14 @@ const Login = () => {
                 className="w-full bg-amber-100 text-black rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 placeholder="Enter your password"
               />
-              </div>
+            </div>
             <div className="flex gap-3 mt-2">
               <button
                 type="submit"
-                className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md w-full"
+                disabled={loading}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 shadow-md w-full disabled:opacity-60"
               >
-                Login
+                {loading ? "Logging in..." : "Login"}
               </button>
               <button
                 type="reset"
@@ -109,7 +119,6 @@ const Login = () => {
       </div>
     </>
   )
-  
 }
 
 export default Login
